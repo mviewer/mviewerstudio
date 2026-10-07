@@ -1,9 +1,9 @@
 # create a fixture with 3 files, 2 belong to user1 and the other belong to user2.
-from .utils.login_utils import _get_current_user, User
+from ..utils.login_utils import _get_current_user, User
 import pytest
-from .app_factory import create_app
-from .services.auth import authlib as authlib_service
-from .services.auth.authlib import allowed_authlib_groups, normalize_claims
+from ..app_factory import create_app
+from ..services.auth import authlib as authlib_service
+from ..services.auth.authlib import allowed_authlib_groups, normalize_claims
 import hashlib
 import os
 from pathlib import Path
