@@ -147,14 +147,20 @@ export const openGristLayerGeolocation = ({
 
       const resultContainerId = content.ids.result;
       if (content.state.geolocType === "address") {
-        mvInstance.utils.grist.geocoding.runGristAddressGeocoding({
-          importGristArea: gristSource,
-          getAddressFields: () => (addressArea ? addressArea.getFields() : []),
-          setWizardStep: setWorkflowStep,
-          triggerButton: nextButton,
-          resultContainerId,
-          updateLayerSelection: false,
-        });
+        mvInstance.utils.grist.geocoding
+          .runGristAddressGeocoding({
+            importGristArea: gristSource,
+            getAddressFields: () => (addressArea ? addressArea.getFields() : []),
+            setWizardStep: setWorkflowStep,
+            triggerButton: nextButton,
+            resultContainerId,
+            updateLayerSelection: false,
+          })
+          .then(() => {
+            if (!gristSource.xField || !gristSource.yField) return;
+            layer.xfield = gristSource.xField;
+            layer.yfield = gristSource.yField;
+          });
         return;
       }
 

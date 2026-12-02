@@ -43,7 +43,13 @@ const getActiveGristTargetTable = () => {
   const table = activeImportGristArea.getTargetTable();
   if (!table) return null;
   const referential = activeImportGristArea.referential;
-  if (!referential) return table;
+  if (!referential) {
+    return {
+      ...table,
+      xfield: activeImportGristArea.xField,
+      yfield: activeImportGristArea.yField,
+    };
+  }
   return {
     ...table,
     joinReferential: referential.layer_name,
