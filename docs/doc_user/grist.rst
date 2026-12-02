@@ -31,7 +31,7 @@ Un seul mode actif à la fois.
      - Champs composant l’adresse.
      - Géocodage puis écriture des coordonnées et du bilan dans Grist ; service et critères configurés par l’administrateur.
    * - Référentiel
-     - Champ de correspondance, référentiel et format GeoJSON ou WKT.
+     - Champ de correspondance et référentiel. Le format géométrique est défini dans la configuration du référentiel.
      - Jointure avec le champ configuré du WFS, puis écriture dans Grist.
    * - Coordonnées X/Y
      - Colonnes X/Y existantes et projection.
@@ -42,6 +42,7 @@ Jointure par référentiel
 
 * Correspondance : champ Grist choisi → ``join_field`` du référentiel ; exemple : ``FINESS_ET`` → ``CODE_FINESS``.
 * Géométrie : colonne définie par ``geometry_field_name``, sans sortie X/Y.
+* Format géométrique : GeoJSON ou WKT, fixé par l’administrateur pour chaque référentiel ; aucun format à choisir dans l’assistant.
 * Coordonnées : colonnes ``x_field_name`` et ``y_field_name`` renseignées ensemble ; géométrie Point requise.
 * Une géométrie ponctuelle n’active pas automatiquement la sortie X/Y.
 * Projection : ``srs`` du référentiel ; noms de sortie ajustés aux identifiants réellement attribués par Grist.
@@ -62,7 +63,7 @@ Résultat et export
    * - Attribut
      - Utilisation
    * - ``geojsonField``
-     - Colonne géométrique écrite dans Grist pour une sortie GeoJSON.
+     - Colonne géométrique écrite dans Grist au format configuré (GeoJSON ou WKT).
    * - ``xfield``, ``yfield``
      - Colonnes de coordonnées réellement écrites.
    * - ``joinReferential``, ``joinMatchingField``
