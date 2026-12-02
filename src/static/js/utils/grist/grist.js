@@ -387,7 +387,7 @@ const initGristApiKey = (config) => {
   gristAuthContainer.replaceChildren();
   const gristApiKey = new GristApiKey(
     gristConfig.api_url || gristConfig.instance_url,
-    "https://grist.numerique.gouv.fr/account/developer",
+    gristConfig.instance_url,
     {
       onValidApiKey: initGristImportArea,
       onInvalidApiKey: hideGristImportArea,

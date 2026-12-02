@@ -46,13 +46,18 @@ const clearStoredGristApiKey = () => {
   }
 };
 
+/**
+ * @param {string} gristInstanceUrl API base URL, including a configured proxy.
+ * @param {string} gristPublicInstanceUrl Public instance URL from grist.instance_url.
+ * @param {Object} options Form identifiers and validation callbacks.
+ */
 const GristApiKey = function (
   gristInstanceUrl = "/grist",
-  gristApiKeyHelpUrl = "https://grist.numerique.gouv.fr/account/developer",
+  gristPublicInstanceUrl = gristInstanceUrl,
   options = {}
 ) {
   this.gristInstanceUrl = gristInstanceUrl;
-  this.gristApiKeyHelpUrl = gristApiKeyHelpUrl;
+  this.gristApiKeyHelpUrl = `${gristPublicInstanceUrl.replace(/\/+$/, "")}/account/developer`;
   this.gristApiKeyUrl = this.gristInstanceUrl + "/api/profile/apikey";
   this.alertTimeout = null;
   this.onValidApiKey = options.onValidApiKey || function () {};

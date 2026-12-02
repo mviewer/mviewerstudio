@@ -1016,7 +1016,7 @@ var mv = (function () {
           });
           const gristApiKey = new GristApiKey(
             gristConfig.api_url || gristConfig.instance_url,
-            "https://grist.numerique.gouv.fr/account/developer",
+            gristConfig.instance_url,
             {
               idPrefix: "layer-grist-data-api-key",
               // Once the key is checked and stored in the session, restart

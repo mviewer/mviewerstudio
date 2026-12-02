@@ -210,7 +210,7 @@ export const openGristLayerGeolocation = ({
   const GristApiKey = mvInstance.components.grist.gristApiKey;
   const authContent = new GristApiKey(
     gristConfig.api_url || gristConfig.instance_url,
-    "https://grist.numerique.gouv.fr/account/developer",
+    gristConfig.instance_url,
     {
       idPrefix: "layer-grist-geolocation-api-key",
       onValidApiKey: (apiKey) => {
