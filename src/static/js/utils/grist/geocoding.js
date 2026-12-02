@@ -7,6 +7,7 @@ import {
 import { updateSelectLayersButtonForLocalizedRows } from "./validation.js";
 import {
   patchRecordsToTable,
+  getTableColumns,
   postColumnsToTable,
   postCsvToBanGeocoding,
 } from "./requests.js";
@@ -14,6 +15,7 @@ import { getGristConfig, getGristGeocodingConfig } from "./utils.js";
 import GristResult, {
   createGristResultButton,
 } from "../../components/grist/results/results.js";
+import ConfirmAction from "../../components/grist/confirmAction/configmAction.js";
 
 let activeGeocodingTotalRows = 0;
 
@@ -208,38 +210,86 @@ const readGristJson = async (response) => {
 };
 
 /**
- * Create longitude and latitude columns in the Grist table when missing.
+ * Reuse confirmed coordinate columns or create a new numbered pair when declined.
  *
  * @param {Object} gristConfig Grist configuration.
  * @param {Object} sourceData Source table data.
  * @param {string} apiKey Grist API key.
- * @returns {Promise<void>}
+ * @param {Function} confirmOverwrite Asks whether existing columns may be overwritten.
+ * @returns {Promise<Object|null>} Actual column IDs, or null when confirmation cannot be shown.
  */
-const ensureGristGeocodingColumns = async (gristConfig, sourceData, apiKey) => {
-  const missingColumns = ["longitude", "latitude"].filter(
-    (column) => !sourceData.fields.includes(column)
-  );
-
-  if (!missingColumns.length) {
-    return;
+const ensureGristGeocodingColumns = async (
+  gristConfig,
+  sourceData,
+  apiKey,
+  confirmOverwrite
+) => {
+  const { columns } = await getTableColumns(
+    gristConfig.apiUrl,
+    sourceData.docId,
+    sourceData.tableId,
+    apiKey
+  ).then(readGristJson);
+  const columnIds = {};
+  for (const name of ["longitude", "latitude"]) {
+    const existing =
+      columns.find((column) => column.id === name) ||
+      columns.find((column) => column.fields.label === name) ||
+      columns.find((column) => column.id.toLowerCase() === name) ||
+      columns.find((column) => column.fields.label.toLowerCase() === name);
+    if (existing) {
+      columnIds[name] = existing.id;
+    }
+  }
+  const existingColumns = Object.values(columnIds);
+  const requestedIds = { longitude: "longitude", latitude: "latitude" };
+  if (existingColumns.length) {
+    const overwrite = await confirmOverwrite(existingColumns);
+    if (overwrite === null) return null;
+    if (!overwrite) {
+      const occupiedNames = new Set(
+        columns.flatMap((column) => [
+          column.id.toLowerCase(),
+          column.fields.label.toLowerCase(),
+        ])
+      );
+      let suffix = 2;
+      while (
+        occupiedNames.has(`longitude${suffix}`) ||
+        occupiedNames.has(`latitude${suffix}`)
+      ) {
+        suffix++;
+      }
+      for (const name of ["longitude", "latitude"]) {
+        delete columnIds[name];
+        requestedIds[name] = `${name}${suffix}`;
+      }
+    }
   }
 
-  for (const column of missingColumns) {
-    await postColumnsToTable(
+  for (const name of ["longitude", "latitude"]) {
+    if (columnIds[name]) continue;
+    const created = await postColumnsToTable(
       gristConfig.apiUrl,
       sourceData.docId,
       sourceData.tableId,
       {
         columns: [
           {
-            id: column,
-            fields: { label: column },
+            id: requestedIds[name],
+            fields: { label: requestedIds[name] },
           },
         ],
       },
       apiKey
-    );
+    ).then(readGristJson);
+    const column = created.columns[0];
+    if (!column || !column.id) {
+      throw new Error(`Grist did not return an identifier for column ${name}.`);
+    }
+    columnIds[name] = column.id;
   }
+  return columnIds;
 };
 
 /**
@@ -248,9 +298,15 @@ const ensureGristGeocodingColumns = async (gristConfig, sourceData, apiKey) => {
  * @param {Object} sourceData Source table data and records.
  * @param {Object[]} geocodedRows BAN response rows.
  * @param {string} apiKey Grist API key.
+ * @param {Object} columnIds Confirmed coordinate column IDs.
  * @returns {Promise<void>}
  */
-const updateGristTableWithGeocoding = async (sourceData, geocodedRows, apiKey) => {
+const updateGristTableWithGeocoding = async (
+  sourceData,
+  geocodedRows,
+  apiKey,
+  columnIds
+) => {
   if (
     !sourceData.docId ||
     !sourceData.tableId ||
@@ -261,7 +317,6 @@ const updateGristTableWithGeocoding = async (sourceData, geocodedRows, apiKey) =
   }
 
   const gristConfig = getGristConfig();
-  await ensureGristGeocodingColumns(gristConfig, sourceData, apiKey);
 
   const records = sourceData.records
     .map((record, index) => {
@@ -274,8 +329,8 @@ const updateGristTableWithGeocoding = async (sourceData, geocodedRows, apiKey) =
       return {
         id: record.id,
         fields: {
-          longitude: getGeocodedValue(geocodedRow, "longitude"),
-          latitude: getGeocodedValue(geocodedRow, "latitude"),
+          [columnIds.longitude]: getGeocodedValue(geocodedRow, "longitude"),
+          [columnIds.latitude]: getGeocodedValue(geocodedRow, "latitude"),
         },
       };
     })
@@ -292,6 +347,35 @@ const updateGristTableWithGeocoding = async (sourceData, geocodedRows, apiKey) =
     { records },
     apiKey
   ).then(readGristJson);
+};
+
+/**
+ * Ask before replacing existing coordinates in the active localization workflow.
+ * @param {string[]} columns Existing coordinate column IDs.
+ * @param {string} resultContainerId Workflow result container identifier.
+ * @returns {Promise<boolean|null>} True to overwrite, false for new columns, null without a container.
+ */
+const confirmGristGeocodingOverwrite = (columns, resultContainerId) => {
+  const container = document.getElementById(
+    resultContainerId || GRIST_RESULT_CONTAINER_ID
+  );
+  if (!container) return Promise.resolve(null);
+  return new Promise((resolve) => {
+    const confirmation = new ConfirmAction({
+      message: mviewer
+        .tr("grist.confirm.coordinates_overwrite")
+        .replace("{columns}", () => columns.join(", ")),
+      onYes: () => {
+        renderGristResultSpinner(resultContainerId);
+        resolve(true);
+      },
+      onNo: () => {
+        renderGristResultSpinner(resultContainerId);
+        resolve(false);
+      },
+    });
+    container.replaceChildren(confirmation.render());
+  });
 };
 
 /**
@@ -403,10 +487,15 @@ const renderGristGeocodingResult = (status, options) => {
  *
  * @param {Object} importGristArea Active Grist import area component.
  * @param {Function} getAddressFields Function returning selected address fields.
- * @returns {Promise<{type: string, label: string, message: string}>} Result status.
+ * @param {Function} confirmOverwrite Asks whether existing coordinates may be overwritten.
+ * @returns {Promise<Object|null>} Result status, or null when confirmation cannot be shown.
  * @throws {Error} When no source data is available or BAN returns an error.
  */
-const geocodeAddressFieldsWithBan = async (importGristArea, getAddressFields) => {
+const geocodeAddressFieldsWithBan = async (
+  importGristArea,
+  getAddressFields,
+  confirmOverwrite
+) => {
   if (!importGristArea) {
     throw new Error(mviewer.tr("grist.geocoding.source_missing"));
   }
@@ -428,6 +517,14 @@ const geocodeAddressFieldsWithBan = async (importGristArea, getAddressFields) =>
     throw new Error(mviewer.tr("grist.geocoding.upload_required"));
   }
 
+  const columnIds = await ensureGristGeocodingColumns(
+    getGristConfig(),
+    sourceData,
+    importGristArea.apiKey,
+    confirmOverwrite
+  );
+  if (!columnIds) return null;
+
   const response = await postCsvToBanGeocoding(
     rowsToCsv(sourceData.rows, fields),
     getGristGeocodingConfig()
@@ -442,7 +539,15 @@ const geocodeAddressFieldsWithBan = async (importGristArea, getAddressFields) =>
   const geocodedRows = parseCsvRows(await response.text());
   const status = getBanGeocodingStatus(geocodedRows, sourceData.rows);
 
-  await updateGristTableWithGeocoding(sourceData, geocodedRows, importGristArea.apiKey);
+  await updateGristTableWithGeocoding(
+    sourceData,
+    geocodedRows,
+    importGristArea.apiKey,
+    columnIds
+  );
+  importGristArea.xField = columnIds.longitude;
+  importGristArea.yField = columnIds.latitude;
+  importGristArea.referential = null;
 
   return status;
 };
@@ -486,7 +591,15 @@ const runGristAddressGeocoding = async ({
   renderGristResultSpinner(resultContainerId);
 
   try {
-    const status = await geocodeAddressFieldsWithBan(importGristArea, getAddressFields);
+    const status = await geocodeAddressFieldsWithBan(
+      importGristArea,
+      getAddressFields,
+      (columns) => confirmGristGeocodingOverwrite(columns, resultContainerId)
+    );
+    if (!status) {
+      setWizardStep(3);
+      return;
+    }
     renderGristGeocodingResult(status, renderOptions);
   } catch (error) {
     console.error("Error geocoding with BAN:", error);

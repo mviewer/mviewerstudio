@@ -671,8 +671,8 @@ var mv = (function () {
           gristLayer.yfield = $("#newlayer-grist-coordinate-y").val();
           gristLayer.geolocType = "coordinates";
         } else {
-          gristLayer.xfield = "longitude";
-          gristLayer.yfield = "latitude";
+          gristLayer.xfield = gristTargetTable.xfield || "longitude";
+          gristLayer.yfield = gristTargetTable.yfield || "latitude";
           gristLayer.geolocType = "address";
           var gristGeocodingConfig = _conf.grist.geocoding || {};
           gristLayer.srs = gristGeocodingConfig.srs || "EPSG:4326";

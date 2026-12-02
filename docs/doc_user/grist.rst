@@ -37,6 +37,14 @@ Un seul mode actif à la fois.
      - Colonnes X/Y existantes et projection.
      - Contrôle des lignes sans coordonnées ; ``0`` accepté, sans jointure.
 
+Géocodage par adresse
+~~~~~~~~~~~~~~~~~~~~~
+
+Si des colonnes de coordonnées existent, une confirmation est affichée :
+« Oui » réutilise les colonnes existantes ; « Non » crée une nouvelle paire,
+par exemple ``longitude2`` et ``latitude2``, puis poursuit le géocodage.
+Le suffixe augmente si ces noms sont déjà utilisés. La carte utilise les nouvelles colonnes.
+
 Jointure par référentiel
 ~~~~~~~~~~~~~~~~~~~~~~~~
 
