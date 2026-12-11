@@ -8,6 +8,108 @@
 Notes de migration
 ==================================
 
+Passer de v4.3.1 à v4.4
+~~~~~~~~~~~~~~~~~~~~~~
+
+Cette version ajoute la connexion à Keycloak, notamment en OIDC directement depuis mviewerstudio avec Authlib. Il s'agit d'une nouvelle possibilité à configurer selon :ref:`how_to_keycloak`, et non d'une migration d'une intégration Keycloak existante dans mviewerstudio. Les parcours ci-dessous concernent les installations utilisant geOrchestra ou fonctionnant auparavant sans authentification.
+
+Migrer une installation utilisant déjà geOrchestra
+-------------------------------------------------
+
+Vous utilisez déjà mviewerstudio derrière geOrchestra Gateway ou le security-proxy historique ? Vous pouvez conserver cette authentification avec cette version. Il n'est pas nécessaire de passer à une connexion directe à Keycloak : geOrchestra continue de gérer la connexion et les autorisations, et mviewerstudio lit l'identité transmise par le proxy.
+
+1. **Sauvegarder et conserver les paramètres existants**
+
+Sauvegardez les brouillons, les publications et leurs dépôts Git, ainsi que ``src/static/config.json``, les variables du backend et les règles du proxy. Conservez les chemins de stockage, la valeur de ``DEFAULT_ORG`` et les informations d'organisation transmises par geOrchestra pour retrouver les projets dans leur organisation habituelle.
+
+Appliquez aussi les étapes de mise à jour correspondant à votre version de départ ci-dessous. Si vous passez de Gunicorn/systemd à Docker, suivez également la procédure de migration de :ref:`install_docker`.
+
+2. **Vérifier la configuration de l'authentification geOrchestra**
+
+Lors de la migration, les variables ``MVIEWERSTUDIO_AUTH_MODE`` et ``MVIEWERSTUDIO_AUTH_TYPE`` permettent de préciser comment cette version reçoit l'identité utilisateur. Pour geOrchestra, les valeurs par défaut (``auto`` et ``georchestra``) sélectionnent déjà le mode proxy : leur ajout n'est donc pas obligatoire. Nous recommandons néanmoins de les renseigner explicitement comme ci-dessous pour rendre la configuration lisible.
+
+Le mode ``proxy`` signifie que mviewerstudio fait confiance à l'identité transmise par geOrchestra Gateway ou le security-proxy historique. Il ne nécessite pas l'installation d'oauth2-proxy.
+
+Exemple de configuration dans l'environnement du backend Python :
+
+.. code-block:: sh
+
+    MVIEWERSTUDIO_AUTH_MODE=proxy
+    MVIEWERSTUDIO_AUTH_TYPE=georchestra
+    MVIEWERSTUDIO_URL_PATH_PREFIX=mviewerstudio
+
+Adaptez le préfixe à l'URL de votre installation. Avec systemd, ajoutez ces valeurs sous la forme ``Environment="VARIABLE=valeur"`` dans la section ``[Service]``, puis rechargez la configuration systemd et redémarrez mviewerstudio.
+
+Avec Docker Compose, reprenez-les dans la section ``environment`` du service mviewerstudio, puis recréez le conteneur :
+
+.. code-block:: yaml
+
+    environment:
+      - MVIEWERSTUDIO_AUTH_MODE=proxy
+      - MVIEWERSTUDIO_AUTH_TYPE=georchestra
+      - MVIEWERSTUDIO_URL_PATH_PREFIX=mviewerstudio
+
+Les variables ``MVIEWERSTUDIO_AUTHLIB_*`` ne sont pas nécessaires, même si votre Gateway utilise Keycloak en amont. Ne sélectionnez pas le mode ``public`` pour contourner un problème de connexion.
+
+3. **Reprendre le routage, les en-têtes et les règles d'accès**
+
+Conservez l'accès à mviewerstudio à travers geOrchestra et adaptez la cible du routage si l'adresse ou le port du backend change. Vérifiez la transmission de ``sec-username``, ``sec-firstname``, ``sec-lastname``, ``sec-org`` et ``sec-roles`` ; le détail figure dans :ref:`how_to_georchestra`.
+
+En mode proxy, cette version exige une identité authentifiée : sans identifiant transmis, une API protégée renvoie ``401``. Les restrictions par rôle restent à configurer dans la Gateway ou le security-proxy. Le backend doit être accessible uniquement par ce proxy de confiance, afin qu'un client ne puisse pas lui transmettre directement de faux en-têtes d'identité.
+
+Si des en-têtes OIDC contenant un identifiant sont également transmis, ils sont prioritaires sur les en-têtes ``sec-*``. Vérifiez que cette priorité ne modifie pas l'identité ou l'organisation attendue.
+
+4. **Reprendre la déconnexion geOrchestra**
+
+Dans l'objet ``app_conf`` de ``src/static/config.json``, renseignez ``logout_url`` avec l'URL de déconnexion de votre Gateway ou de votre security-proxy. Les paramètres ``OAUTH2_PROXY_*`` ne configurent pas la déconnexion geOrchestra. Sans URL adaptée, la déconnexion de mviewerstudio peut laisser la session geOrchestra active.
+
+5. **Valider avant la remise en service**
+
+- Connectez-vous via geOrchestra et vérifiez que ``/mviewerstudio/api/user`` renvoie ``auth_mode=proxy`` avec l'identifiant, l'organisation et les rôles habituels (adaptez le préfixe si nécessaire).
+- Vérifiez la présence des projets existants, puis l'ouverture, l'enregistrement et la publication d'un projet de test.
+- Vérifiez qu'un visiteur non connecté doit s'authentifier et qu'un compte sans les rôles autorisés est bloqué par le proxy.
+- Vérifiez que le backend n'est pas accessible directement depuis le réseau des utilisateurs.
+- Déconnectez-vous depuis mviewerstudio et vérifiez que la session geOrchestra est bien terminée.
+
+Migrer une installation auparavant sans authentification
+-------------------------------------------------------
+
+Votre installation permettait d'utiliser mviewerstudio sans se connecter ? Lors du passage à cette version, choisissez explicitement le mode d'authentification. Sans configuration particulière, les valeurs par défaut sélectionnent le mode proxy geOrchestra. En l'absence de proxy transmettant une identité authentifiée, les API protégées renvoient alors ``401`` : l'accès anonyme doit être activé explicitement si vous souhaitez le conserver.
+
+1. **Sauvegarder les données et la configuration**
+
+Sauvegardez les brouillons, les publications et leurs dépôts Git, les variables du backend et ``src/static/config.json``. Conservez les chemins de stockage et surtout votre valeur de ``DEFAULT_ORG`` : la remplacer par une valeur d'exemple peut faire apparaître une autre organisation et masquer les projets existants dans l'interface.
+
+2. **Choisir la protection de l'installation**
+
+La solution recommandée pour une instance partagée ou exposée sur Internet est de mettre en place une authentification avec Authlib ou un reverse-proxy, selon :ref:`authentification`. Si vous choisissez cette solution, vérifiez la correspondance des organisations et des propriétaires des anciens projets anonymes avec les nouveaux comptes avant la remise en service ; la connexion avec un compte personnel ne réattribue pas automatiquement ces projets.
+
+Si vous devez conserver le fonctionnement anonyme pour des essais locaux ou une démonstration isolée, sélectionnez explicitement le mode public dans l'environnement du backend :
+
+.. code-block:: sh
+
+    MVIEWERSTUDIO_AUTH_MODE=public
+
+Avec systemd, ajoutez ``Environment="MVIEWERSTUDIO_AUTH_MODE=public"`` dans la section ``[Service]``, puis rechargez la configuration systemd et redémarrez mviewerstudio. Avec Docker Compose, ajoutez cette variable à la section ``environment`` du service mviewerstudio, puis recréez le conteneur :
+
+.. code-block:: yaml
+
+    environment:
+      - MVIEWERSTUDIO_AUTH_MODE=public
+
+Il n'est pas nécessaire de définir ``MVIEWERSTUDIO_AUTH_TYPE`` pour ce parcours : le mode explicite ``public`` est prioritaire. Les visiteurs continuent d'utiliser le compte partagé ``anonymous`` et l'organisation définie par ``DEFAULT_ORG``.
+
+.. warning::
+
+   **Conserver une instance sans authentification est fortement déconseillé.** Elle reste exposée aux modifications malveillantes, à la saturation de l'espace disque et à la dégradation des performances. Protégez au minimum son accès par un pare-feu limitant les IP autorisées ou par une authentification HTTP Apache via ``.htaccess`` avec HTTPS. Cette protection doit couvrir l'éditeur et les API, sans accès direct au backend permettant de la contourner. Les risques et précautions sont détaillés dans :ref:`authentification`.
+
+3. **Valider avant la remise en service**
+
+- Depuis un poste autorisé, vérifiez que ``/mviewerstudio/api/user`` renvoie ``auth_mode=public``, le compte ``anonymous`` et l'organisation attendue (adaptez le préfixe à votre installation).
+- Vérifiez la présence des projets existants, puis l'ouverture, l'enregistrement et la publication d'un projet de test.
+- Depuis un accès non autorisé par le pare-feu ou sans les identifiants HTTP requis, vérifiez que l'éditeur et les API sont inaccessibles.
+- Si vous avez choisi une authentification individuelle, vérifiez plutôt l'identité, l'organisation et les droits des comptes de test, ainsi que l'accès aux anciens projets.
+
 Passer de v4.3.0 à v4.3.1
 ~~~~~~~~~~~~~~~~~~~~~~~~~
 
