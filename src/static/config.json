@@ -27,7 +27,7 @@
         "grist": {
             "proxy": "http://localhost:5000/grist/api/",
             "api_url": "grist",
-            "instance_url": "https://grist.numerique.gouv.fr/",
+            "instance_url": "http://localhost:8484/",
             "workspace_name": "mviewerstudio",
             "srs": ["EPSG:2154", "EPSG:3857", "EPSG:4326"],
             "geocoding": {
