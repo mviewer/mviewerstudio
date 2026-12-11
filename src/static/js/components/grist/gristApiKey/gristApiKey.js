@@ -70,7 +70,7 @@ const GristApiKey = function (
 
 /**
  * Fetch grist api KEY from Grist rest API :
- * https://grist.numerique.gouv.fr/api/profile/apikey
+ * https://localhost:8484/api/profile/apikey
  *
  *
  *

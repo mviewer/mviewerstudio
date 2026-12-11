@@ -44,7 +44,7 @@ Extrait pour un backend local sur le port 5000 :
         "grist": {
           "api_url": "grist",
           "proxy": "http://localhost:5000/grist/api/",
-          "instance_url": "https://grist.numerique.gouv.fr/"
+          "instance_url": "http://localhost:8484/",
         }
       }
     }
@@ -58,7 +58,7 @@ Pour une installation publiée sous ``https://sig.example.org/mviewerstudio/``, 
 Configuration backend et accès CORS
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-- ``GRIST_API_URL`` : instance distante appelée par Python (défaut : ``https://grist.numerique.gouv.fr``), sans suffixe ``/api``.
+- ``GRIST_API_URL`` : instance distante appelée par Python (défaut : vide), sans suffixe ``/api``.
 - ``GRIST_PROXY_TIMEOUT`` : délai d'attente réseau en secondes (défaut : ``20``).
 - ``GRIST_CORS_ORIGINS`` : origines mviewer autorisées à lire le proxy, séparées par des virgules. Aucune origine externe n'est autorisée par défaut.
 
@@ -86,7 +86,7 @@ Avec Docker Compose, ajoutez ces entrées à la liste ``environment`` existante 
 
 .. code-block:: yaml
 
-    - GRIST_API_URL=https://grist.numerique.gouv.fr
+    - GRIST_API_URL=http://localhost:8484
     - GRIST_PROXY_TIMEOUT=20
     - GRIST_CORS_ORIGINS=http://localhost:5051,https://cartes.example.org
 
