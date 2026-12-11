@@ -47,3 +47,5 @@ pnpm-lock.yaml
 
 # Private Grist integration test configuration (API key)
 src/tests/grist.local.json
+
+.vscode/
