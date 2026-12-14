@@ -7,9 +7,7 @@ class Config:
     CONF_PUBLISH_PATH_FROM_MVIEWER = os.getenv(
         "CONF_PUBLISH_PATH_FROM_MVIEWER", "apps/public"
     )
-    EXPORT_CONF_FOLDER = os.getenv(
-        "EXPORT_CONF_FOLDER", "/srv/data/mviewer/apps/store"
-    )
+    EXPORT_CONF_FOLDER = os.getenv("EXPORT_CONF_FOLDER", "/srv/data/mviewer/apps/store")
     LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO")
     PROXY_USER_AGENT = os.getenv("MVIEWERSTUDIO_PROXY_USER_AGENT", "mviewerstudio")
 
@@ -31,9 +29,7 @@ class Config:
     MVIEWERSTUDIO_AUTHLIB_METADATA_URL = os.getenv(
         "MVIEWERSTUDIO_AUTHLIB_METADATA_URL", ""
     )
-    MVIEWERSTUDIO_AUTHLIB_CLIENT_ID = os.getenv(
-        "MVIEWERSTUDIO_AUTHLIB_CLIENT_ID", ""
-    )
+    MVIEWERSTUDIO_AUTHLIB_CLIENT_ID = os.getenv("MVIEWERSTUDIO_AUTHLIB_CLIENT_ID", "")
     MVIEWERSTUDIO_AUTHLIB_CLIENT_SECRET = os.getenv(
         "MVIEWERSTUDIO_AUTHLIB_CLIENT_SECRET", ""
     )
