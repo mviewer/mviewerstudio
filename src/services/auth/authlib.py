@@ -16,7 +16,6 @@ from werkzeug.exceptions import InternalServerError
 from ...auth_mode import is_authlib_configured
 from ...extensions import oauth
 
-
 AUTHLIB_CLIENT_NAME = "mviewerstudio"
 AUTHLIB_SESSION_CLAIMS_KEY = "mviewerstudio.auth.claims"
 AUTHLIB_SESSION_TOKEN_KEY = "mviewerstudio.auth.token"
@@ -41,7 +40,9 @@ def allowed_authlib_groups() -> list[str]:
 
 def authlib_metadata_url() -> str:
     """Return the explicit metadata URL or derive it from the issuer URL."""
-    metadata_url = current_app.config.get("MVIEWERSTUDIO_AUTHLIB_METADATA_URL", "").strip()
+    metadata_url = current_app.config.get(
+        "MVIEWERSTUDIO_AUTHLIB_METADATA_URL", ""
+    ).strip()
     if metadata_url:
         return metadata_url
     issuer = current_app.config.get("MVIEWERSTUDIO_AUTHLIB_ISSUER", "").rstrip("/")
@@ -79,7 +80,9 @@ def authlib_client():
     client = oauth.create_client(AUTHLIB_CLIENT_NAME)
     if client is None:
         try:
-            current_app.logger.error("Authlib client '%s' is not configured.", AUTHLIB_CLIENT_NAME)
+            current_app.logger.error(
+                "Authlib client '%s' is not configured.", AUTHLIB_CLIENT_NAME
+            )
         except Exception:
             pass
         raise InternalServerError("Authlib client is not configured.")
@@ -195,6 +198,7 @@ def _roles_from_claims(claims: dict[str, object]) -> list[str]:
 
 def _claim_path_parts(expression: str) -> list[str | int]:
     """Parse dictionary keys and list indexes without executing expressions."""
+
     def parts(node):
         if isinstance(node, ast.Name):
             return [node.id]
@@ -218,7 +222,9 @@ def _apply_claims_mapping(raw_claims: dict, normalized: dict) -> None:
     try:
         mapping = json.loads(configured or "{}")
     except (TypeError, ValueError) as exc:
-        raise ValueError("MVIEWERSTUDIO_AUTHLIB_CLAIMS_MAPPING must be a JSON object") from exc
+        raise ValueError(
+            "MVIEWERSTUDIO_AUTHLIB_CLAIMS_MAPPING must be a JSON object"
+        ) from exc
     if not isinstance(mapping, dict):
         raise ValueError("MVIEWERSTUDIO_AUTHLIB_CLAIMS_MAPPING must be a JSON object")
     for field, expression in mapping.items():
@@ -291,7 +297,9 @@ def authlib_user_is_allowed(claims: dict[str, object] | None = None) -> bool:
     if not allowed_groups:
         return True
 
-    normalized_claims = claims if isinstance(claims, dict) else get_authlib_session_claims()
+    normalized_claims = (
+        claims if isinstance(claims, dict) else get_authlib_session_claims()
+    )
     user_groups = normalized_claims.get("roles", [])
     if not isinstance(user_groups, list):
         user_groups = []
@@ -435,7 +443,9 @@ def build_authlib_logout_redirect() -> str:
             redirect_uri = "https://" + redirect_uri.split("://", 1)[1]
         redirect_uri = redirect_uri + app_root_path()
     try:
-        current_app.logger.info("Building logout redirect: post_logout_redirect_uri=%s", redirect_uri)
+        current_app.logger.info(
+            "Building logout redirect: post_logout_redirect_uri=%s", redirect_uri
+        )
     except Exception:
         pass
     token = session.get(AUTHLIB_SESSION_TOKEN_KEY, {})
@@ -445,7 +455,9 @@ def build_authlib_logout_redirect() -> str:
     client = oauth.create_client(AUTHLIB_CLIENT_NAME)
     if client is None:
         try:
-            current_app.logger.error("Authlib client not available when building logout redirect")
+            current_app.logger.error(
+                "Authlib client not available when building logout redirect"
+            )
         except Exception:
             pass
         return app_root_path()
@@ -470,9 +482,7 @@ def build_authlib_logout_redirect() -> str:
         return app_root_path()
 
     try:
-        current_app.logger.info(
-            "Using end_session_endpoint=%s", end_session_endpoint
-        )
+        current_app.logger.info("Using end_session_endpoint=%s", end_session_endpoint)
     except Exception:
         pass
 

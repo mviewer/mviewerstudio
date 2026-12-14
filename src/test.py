@@ -280,7 +280,9 @@ class TestAuthenticationModes:
         with app.test_client() as client:
             response = client.get(
                 "/api/user",
-                headers={"X-Auth-Return-To": "https://example.test/mviewerstudio/index.html"},
+                headers={
+                    "X-Auth-Return-To": "https://example.test/mviewerstudio/index.html"
+                },
             )
             assert response.status_code == 401
             assert response.json["error"] == "authentication_required"
@@ -382,7 +384,9 @@ class TestAuthlibClaimNormalization:
             lambda url, timeout: FakeDiscoveryResponse(),
         )
 
-        with app.test_request_context("/logout", base_url="https://studio.example.test/"):
+        with app.test_request_context(
+            "/logout", base_url="https://studio.example.test/"
+        ):
             authlib_service.session[authlib_service.AUTHLIB_SESSION_TOKEN_KEY] = {
                 "id_token": "token-id"
             }
@@ -391,12 +395,17 @@ class TestAuthlibClaimNormalization:
 
         assert logout_url.startswith("https://idp.example.test/o/logout?")
         assert "id_token_hint=token-id" in logout_url
-        assert "post_logout_redirect_uri=https%3A%2F%2Fstudio.example.test%2F" in logout_url
+        assert (
+            "post_logout_redirect_uri=https%3A%2F%2Fstudio.example.test%2F"
+            in logout_url
+        )
 
     def test_authlib_logout_prefers_configured_end_session_endpoint(self, monkeypatch):
         app = create_app()
         app.testing = True
-        app.config["OIDC_END_SESSION_ENDPOINT"] = "https://idp.example.test/account/logout/"
+        app.config["OIDC_END_SESSION_ENDPOINT"] = (
+            "https://idp.example.test/account/logout/"
+        )
 
         class FakeAuthlibClient:
             server_metadata = {}
@@ -407,11 +416,16 @@ class TestAuthlibClaimNormalization:
             lambda name: FakeAuthlibClient(),
         )
 
-        with app.test_request_context("/logout", base_url="https://studio.example.test/"):
+        with app.test_request_context(
+            "/logout", base_url="https://studio.example.test/"
+        ):
             logout_url = authlib_service.build_authlib_logout_redirect()
 
         assert logout_url.startswith("https://idp.example.test/account/logout/?")
-        assert "post_logout_redirect_uri=https%3A%2F%2Fstudio.example.test%2F" in logout_url
+        assert (
+            "post_logout_redirect_uri=https%3A%2F%2Fstudio.example.test%2F"
+            in logout_url
+        )
 
     def test_authlib_mode_prefixed_api_user_returns_login_url_when_anonymous(self):
         app = create_app()
@@ -421,7 +435,9 @@ class TestAuthlibClaimNormalization:
         with app.test_client() as client:
             response = client.get(
                 "/mviewerstudio/api/user",
-                headers={"X-Auth-Return-To": "https://example.test/mviewerstudio/index.html"},
+                headers={
+                    "X-Auth-Return-To": "https://example.test/mviewerstudio/index.html"
+                },
             )
             assert response.status_code == 401
             assert response.json["error"] == "authentication_required"

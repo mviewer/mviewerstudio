@@ -21,7 +21,9 @@ def _request_path_without_prefix() -> str:
 
 def _anonymous_redirect_url() -> str:
     """Return the browser fallback URL advertised to anonymous API callers."""
-    configured_url = current_app.config.get("MVIEWERSTUDIO_AUTHLIB_ANONYMOUS_REDIRECT_URL", "")
+    configured_url = current_app.config.get(
+        "MVIEWERSTUDIO_AUTHLIB_ANONYMOUS_REDIRECT_URL", ""
+    )
     configured_url = configured_url.strip() if isinstance(configured_url, str) else ""
     if configured_url:
         return configured_url
@@ -96,7 +98,9 @@ def require_authenticated_user() -> None:
         if is_authlib_mode():
             login_url = url_for(
                 "auth-routes.login",
-                next=request.headers.get("X-Auth-Return-To") or request.referrer or request.url,
+                next=request.headers.get("X-Auth-Return-To")
+                or request.referrer
+                or request.url,
             )
             if _is_studio_entry_request():
                 return redirect(login_url, code=302)

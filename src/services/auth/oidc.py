@@ -8,7 +8,6 @@ cleanup on the Flask side.
 from flask import Response, current_app, request
 from urllib.parse import urlencode, urlparse
 
-
 OIDC_LOGOUT_COOKIES = (
     "_oauth2_proxy",
     "_oauth2_proxy_csrf",
@@ -59,7 +58,9 @@ def provider_cookie_paths() -> list[str]:
 
 def build_logout_redirect() -> str:
     """Build the upstream logout redirect used in proxy-based OIDC mode."""
-    end_session_endpoint = current_app.config.get("OIDC_END_SESSION_ENDPOINT", "").strip()
+    end_session_endpoint = current_app.config.get(
+        "OIDC_END_SESSION_ENDPOINT", ""
+    ).strip()
     issuer_url = current_app.config.get("OAUTH2_PROXY_OIDC_ISSUER_URL", "").strip()
     client_id = current_app.config.get("OAUTH2_PROXY_CLIENT_ID", "").strip()
     if not end_session_endpoint and issuer_url:
@@ -74,9 +75,10 @@ def build_logout_redirect() -> str:
         return "/oauth2/sign_out"
 
     redirect_target = f"/oauth2/start?{urlencode({'rd': app_root_path()})}"
-    post_logout_redirect_uri = current_app.config.get(
-        "OIDC_POST_LOGOUT_REDIRECT_URI", ""
-    ).strip() or f"{request.host_url.rstrip('/')}{redirect_target}"
+    post_logout_redirect_uri = (
+        current_app.config.get("OIDC_POST_LOGOUT_REDIRECT_URI", "").strip()
+        or f"{request.host_url.rstrip('/')}{redirect_target}"
+    )
 
     logout_params = {"post_logout_redirect_uri": post_logout_redirect_uri}
     if client_id:

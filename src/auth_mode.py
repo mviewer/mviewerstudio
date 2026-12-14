@@ -1,6 +1,5 @@
 from flask import current_app, request
 
-
 AUTH_MODE_PROXY = "proxy"
 AUTH_MODE_AUTHLIB = "authlib"
 AUTH_MODE_PUBLIC = "public"
@@ -35,11 +34,15 @@ def has_proxy_identity_headers() -> bool:
 
 
 def has_oidc_identity_headers() -> bool:
-    return any(request.headers.get(header_name) for header_name in _OIDC_IDENTITY_HEADERS)
+    return any(
+        request.headers.get(header_name) for header_name in _OIDC_IDENTITY_HEADERS
+    )
 
 
 def is_authlib_configured() -> bool:
-    metadata_url = current_app.config.get("MVIEWERSTUDIO_AUTHLIB_METADATA_URL", "").strip()
+    metadata_url = current_app.config.get(
+        "MVIEWERSTUDIO_AUTHLIB_METADATA_URL", ""
+    ).strip()
     issuer = current_app.config.get("MVIEWERSTUDIO_AUTHLIB_ISSUER", "").strip()
     client_id = current_app.config.get("MVIEWERSTUDIO_AUTHLIB_CLIENT_ID", "").strip()
     client_secret = current_app.config.get(
@@ -57,7 +60,9 @@ def get_configured_auth_mode() -> str:
     if configured_mode in _PUBLIC_MODE_ALIASES:
         return AUTH_MODE_PUBLIC
 
-    legacy_auth_type = _normalize_mode(current_app.config.get("MVIEWERSTUDIO_AUTH_TYPE"))
+    legacy_auth_type = _normalize_mode(
+        current_app.config.get("MVIEWERSTUDIO_AUTH_TYPE")
+    )
     if legacy_auth_type in _LEGACY_PROXY_AUTH_TYPES:
         return AUTH_MODE_PROXY
     if legacy_auth_type == AUTH_MODE_AUTHLIB:

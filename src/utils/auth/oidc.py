@@ -99,7 +99,7 @@ def _extract_token_claims() -> dict[str, object]:
         token = authorization[len("Bearer ") :]
     if not token:
         return {}
-    #logger.debug("OIDC token: %s", token)
+    # logger.debug("OIDC token: %s", token)
 
     payload = _decode_jwt_payload(token)
     roles = payload.get("roles")
@@ -120,12 +120,16 @@ def _extract_token_claims() -> dict[str, object]:
                 "email": payload.get("email"),
                 "organization": payload.get("organization"),
                 "roles": roles,
-                "realm_roles": realm_access.get("roles", [])
-                if isinstance(realm_access, dict)
-                else [],
-                "mviewerstudio_roles": mviewerstudio_access.get("roles", [])
-                if isinstance(mviewerstudio_access, dict)
-                else [],
+                "realm_roles": (
+                    realm_access.get("roles", [])
+                    if isinstance(realm_access, dict)
+                    else []
+                ),
+                "mviewerstudio_roles": (
+                    mviewerstudio_access.get("roles", [])
+                    if isinstance(mviewerstudio_access, dict)
+                    else []
+                ),
                 "aud": payload.get("aud"),
                 "azp": payload.get("azp"),
                 "iss": payload.get("iss"),
@@ -162,8 +166,7 @@ def _extract_claims() -> dict[str, object]:
         "preferred_username": header_claims["preferred_username"]
         or token_claims.get("preferred_username"),
         "given_name": header_claims["given_name"] or token_claims.get("given_name"),
-        "family_name": header_claims["family_name"]
-        or token_claims.get("family_name"),
+        "family_name": header_claims["family_name"] or token_claims.get("family_name"),
         "organization": header_claims["organization"]
         or token_claims.get("organization"),
         "roles": header_claims["roles"],
