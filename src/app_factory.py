@@ -8,6 +8,7 @@ from .routes import basic_store
 from .routes import auth_routes
 from .services.auth import init_authlib_client
 from .services.auth.common import require_authenticated_studio_entry
+from .proxy_grist import grist_proxy_blueprint
 from .settings import Config
 
 logger = logging.getLogger(__name__)
@@ -54,6 +55,7 @@ def load_blueprint(app: Flask) -> None:
         app_prefix = "/" + app_prefix.strip("/")
     app.register_blueprint(basic_store, url_prefix=app_prefix)
     app.register_blueprint(auth_routes, url_prefix=app_prefix)
+    app.register_blueprint(grist_proxy_blueprint, url_prefix=app_prefix)
 
 
 def init_extensions(app: Flask) -> None:
