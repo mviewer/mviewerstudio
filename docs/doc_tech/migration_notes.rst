@@ -13,6 +13,11 @@ Passer de v4.3.1 à v4.4
 
 Cette version ajoute la connexion à Keycloak, notamment en OIDC directement depuis mviewerstudio avec Authlib. Il s'agit d'une nouvelle possibilité à configurer selon :ref:`how_to_keycloak`, et non d'une migration d'une intégration Keycloak existante dans mviewerstudio. Les parcours ci-dessous concernent les installations utilisant geOrchestra ou fonctionnant auparavant sans authentification.
 
+Répertoire des sessions
+----------------------
+
+Par défaut, les sessions sont stockées dans ``/var/lib/mviewerstudio/sessions``. Si mviewerstudio ne peut pas lire et écrire dans ce répertoire, définissez la variable d'environnement ``SESSION_FILE_DIR`` avec le chemin d'un autre répertoire accessible en lecture et en écriture par l'utilisateur qui exécute mviewerstudio.
+
 Migrer une installation utilisant déjà geOrchestra
 -------------------------------------------------
 
