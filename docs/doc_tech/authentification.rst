@@ -85,7 +85,7 @@ Les variables suivantes complètent la configuration décrite dans :ref:`how_to_
    * - ``SESSION_TYPE``
      - Backend de session Flask ; défaut : ``filesystem``.
    * - ``SESSION_FILE_DIR``
-     - Dossier accessible en écriture pour les sessions filesystem ; défaut : ``/tmp/mviewerstudio-flask-session``.
+     - Dossier accessible en lecture et en écriture pour les sessions filesystem ; défaut : ``/var/lib/mviewerstudio/sessions``.
 
 Mapping des claims
 --------------------------
